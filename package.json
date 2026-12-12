@@ -1,0 +1,25 @@
+{
+  "name": "lendloop",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.15.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "convex": "^1.51.2",
+    "next": "^16.5.1",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "convex-test": "^0.0.76",
+    "vitest": "^5.1.2"
+  }
+}

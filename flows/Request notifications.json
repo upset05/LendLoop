@@ -1,0 +1,87 @@
+{
+  "name": "Request notifications",
+  "nodes": [
+    {
+      "id": "e32e6ad7-4559-452f-a968-f79c18722b04",
+      "name": "Loan event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "90dec3b9-32ea-4040-8d36-dfc00e2da243"
+    },
+    {
+      "id": "18b6faea-e74e-41d9-b623-aa2b7d9d5c6e",
+      "name": "Verify event and sign receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const crypto=require('crypto');\nfunction wrap(payload){\nconst data=JSON.stringify({...payload,time:Date.now()});\nreturn {json:{data,mac:crypto.createHmac('sha256',$env.IN_SECRET).update(data).digest('hex')}}}\nconst {data,mac}=$input.first().json.body;\nconst expected=crypto.createHmac('sha256',$env.OUT_SECRET).update(data).digest();\nif(!/^[0-9a-f]{64}$/.test(mac)||!crypto.timingSafeEqual(expected,Buffer.from(mac,'hex')))throw Error('Invalid MAC');\nconst {key,time}=JSON.parse(data);\nif(!Number.isSafeInteger(time)||Math.abs(Date.now()-time)>300000)throw Error('Expired');\nreturn [wrap({op:'deliver',key})]"
+      },
+      "position": [
+        280,
+        0
+      ]
+    },
+    {
+      "id": "2f0e92ae-2990-4840-81d5-db298cfbd4e4",
+      "name": "Record mock notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE + \"/automation\" }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "position": [
+        560,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 2500
+    }
+  ],
+  "connections": {
+    "Loan event": {
+      "main": [
+        [
+          {
+            "node": "Verify event and sign receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify event and sign receipt": {
+      "main": [
+        [
+          {
+            "node": "Record mock notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "timezone": "UTC"
+  }
+}

@@ -1,0 +1,19 @@
+# LendLoop
+A neighborhood tool library built with Next.js App Router, Clerk, Convex and two n8n workflows. AI-assisted implementation. Notifications are simulated in the app. No mail provider is required.
+
+## Local setup
+1. Use Node 24, npm and Docker Compose. Run `npm ci`. Create a Clerk app and enable its Convex integration (JWT template named convex, audience convex). Copy the issuer URL. In .env.local set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.
+2. Run `npx convex dev --configure` and select a development deployment. The CLI populates NEXT_PUBLIC_CONVEX_URL. Set CLERK_JWT_ISSUER_DOMAIN on that deployment to the issuer URL and ADMIN_ID to the Clerk user ID of the administrator. If the first push needs the issuer, restart `npx convex dev` after setting it. Keep the dev process running.
+3. Generate two independent random secrets with `openssl rand -hex 32` twice. Put IN_SECRET and OUT_SECRET in the Convex dashboard and in a local .env file for Compose. Add CONVEX_SITE to .env using the deployment's https://…convex.site URL. Never commit either env file.
+4. Run `docker compose up -d`, open http://localhost:5678 and set up the local owner. Import both JSON files in flows and activate each. Convex cloud needs an HTTPS route to the production webhook. Forward only POST /webhook/lendloop through a development reverse proxy to localhost:5678. Keep the editor private. Set N8N_URL in Convex to that full HTTPS webhook URL. The container allows trusted scripts to read env and use crypto. Do not import untrusted workflows.
+5. Run `npm run dev` and open http://localhost:3000. Test with two separate Clerk sessions and a third admin account. List a drill, verify anonymous visitors see only name and category, request it from the second account, approve, then mark returned. Test removal and trust as admin. Verify the borrower sees activity and the n8n execution log shows success. To exercise the daily workflow in an isolated dev deployment, set an approved loan's end date to yesterday via the Convex dashboard and run Daily reminders twice. Expect one mock reminder.
+6. Run `npx vitest run`, `npx tsc --noEmit` and `npm run build`. Tests use an in-memory Convex backend and run the exported JS signing nodes in isolation. They do not cover live provider connections.
+
+## Design and limits
+Clerk authenticates requests. Convex checks the subject on every write and filters reads. Only the owner decides and records returns. Approval reserves a tool through return and declines other pending requests, even for later dates. Removing a listing hides it and preserves loan history. Dates use UTC.
+
+A transactional event record queues each status change. Convex posts an HMAC-SHA256 signed envelope to n8n. n8n verifies the exact data string, signs a separate callback and triggers a mock notification recorded against the intended user in Convex. Only opaque keys, event type and timestamps cross this boundary. Daily at 08:00 UTC n8n fetches overdue keys by signed POST and signs each delivery. A five-minute timestamp window, status checks and atomic event-key lookup prevent duplicate delivery. The daily key includes the UTC date. HTTPS protects responses.
+
+HTTP nodes retry four times. The event sender schedules up to five attempts with exponential backoff. Inspect failed n8n executions and Convex logs. Fix configuration and replay the affected daily run within the same UTC day or run it afresh. For exhausted event retries, reset attempts on the affected undelivered row in the dev dashboard and run bridge:send with its key. Mock delivery means a persisted event and log, not external email.
+
+Before production: paginate indexed queries, isolate secrets with managed credentials, add rate limits, use an idempotent mail provider with delivery receipts, alert on failed runs, and test account deletion, key rotation and browser flows in staging.

@@ -1,0 +1,14 @@
+services:
+  n8n:
+    image: n8nio/n8n:1.123.107
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      IN_SECRET: ${IN_SECRET:?set IN_SECRET}
+      OUT_SECRET: ${OUT_SECRET:?set OUT_SECRET}
+      CONVEX_SITE: ${CONVEX_SITE:?set CONVEX_SITE}
+    volumes: ["localdata:/home/node/.n8n"]
+volumes:
+  localdata:

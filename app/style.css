@@ -1,0 +1,84 @@
+body {
+  background: #f6f4eb;
+  color: #173d35;
+  font: 16px/1.45 system-ui;
+  margin: auto;
+  padding: 4vw;
+  max-width: 1120px;
+}
+header,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+strong {
+  font-size: 26px;
+}
+h1 {
+  font: normal clamp(40px, 6vw, 84px)/1 Georgia;
+  letter-spacing: -0.045em;
+}
+section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+section:empty:before {
+  content: "Nothing here yet.";
+}
+article {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+small {
+  color: #91601c;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+button,
+select,
+summary,
+input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid #c4cfc6;
+  background: white;
+  margin: 5px 4px 5px 0;
+}
+button,
+summary {
+  background: #17493a;
+  color: white;
+  border: none;
+}
+button[aria-pressed="true"],
+button:hover {
+  background: #f3cb63;
+  color: #183931;
+}
+summary {
+  width: fit-content;
+}
+input,
+label {
+  display: block;
+  max-width: 90%;
+}
+label {
+  text-transform: capitalize;
+}
+nav {
+  justify-content: start;
+  margin: 24px 0;
+}
+p {
+  color: #47605a;
+}

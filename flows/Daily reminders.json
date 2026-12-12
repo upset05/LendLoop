@@ -1,0 +1,147 @@
+{
+  "name": "Daily reminders",
+  "nodes": [
+    {
+      "id": "b04ca035-6f46-482c-98a3-0479457e05d2",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "4687076f-6ded-4784-a031-00f6d513f587",
+      "name": "Sign overdue query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const crypto=require('crypto');\nfunction wrap(payload){\nconst data=JSON.stringify({...payload,time:Date.now()});\nreturn {json:{data,mac:crypto.createHmac('sha256',$env.IN_SECRET).update(data).digest('hex')}}}\nreturn [wrap({op:'overdue'})]"
+      },
+      "position": [
+        280,
+        0
+      ]
+    },
+    {
+      "id": "c6fda61e-8979-41d6-92f9-1fa541cdfc2f",
+      "name": "Fetch overdue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE + \"/automation\" }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "position": [
+        560,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 2500
+    },
+    {
+      "id": "6e67e4f4-08b7-4c57-82f4-08a826cc520c",
+      "name": "One signed reminder per loan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const crypto=require('crypto');\nfunction wrap(payload){\nconst data=JSON.stringify({...payload,time:Date.now()});\nreturn {json:{data,mac:crypto.createHmac('sha256',$env.IN_SECRET).update(data).digest('hex')}}}\nreturn $input.first().json.keys.map(key=>wrap({op:'deliver',key}))"
+      },
+      "position": [
+        840,
+        0
+      ]
+    },
+    {
+      "id": "1dfdc457-ec22-46e0-bff5-a3b68e43220c",
+      "name": "Record mock notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE + \"/automation\" }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "position": [
+        1120,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 2500
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Sign overdue query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign overdue query": {
+      "main": [
+        [
+          {
+            "node": "Fetch overdue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch overdue": {
+      "main": [
+        [
+          {
+            "node": "One signed reminder per loan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One signed reminder per loan": {
+      "main": [
+        [
+          {
+            "node": "Record mock notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "timezone": "UTC"
+  }
+}
